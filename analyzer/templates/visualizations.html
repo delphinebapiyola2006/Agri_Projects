@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+
+{% block title %}Multi-Dimensional Visualizations - AgriMart{% endblock %}
+
+{% block extra_css %}
+<style>
+    .viz-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .chart-matrix {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+    }
+
+    .chart-pad {
+        height: 380px;
+        padding: 5px;
+    }
+
+    @media (max-width: 1024px) {
+        .chart-matrix { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="viz-header">
+    <div>
+        <h1 style="color: var(--primary); font-weight: 800; font-size: 2rem;">Strategic Decision Metrics</h1>
+        <p style="color: var(--text-light);">Deep-dive into agricultural correlations and longitudinal trends</p>
+    </div>
+
+    <div class="glass-card" style="padding: 0.8rem 1.2rem; display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap;">
+        <select id="v-state" class="form-control" style="width:160px;">
+            <option value="">All States</option>
+            {% for s in filters.states %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+        </select>
+        <select id="v-crop" class="form-control" style="width:140px;">
+            <option value="">Full Portfolio</option>
+            {% for c in filters.crops %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+        </select>
+        <select id="v-season" class="form-control" style="width:140px;">
+            <option value="">All Seasons</option>
+            {% for s in filters.seasons %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+        </select>
+        <button id="v-refresh" class="btn"><i class="fa-solid fa-sync"></i> Refresh Data</button>
+    </div>
+</div>
+
+<div class="loader" id="v-loader"></div>
+
+<div class="chart-matrix fade-in" id="v-matrix">
+    <!-- Bar Chart: Granular details -->
+    <div class="glass-card">
+        <h3 style="font-size: 0.95rem; margin-bottom: 1rem; color: var(--text-dark); border-bottom: 1px solid #eee; padding-bottom: 5px;">
+            <i class="fa-solid fa-chart-column" style="color:var(--primary);"></i> Productivity by Region/Year
+        </h3>
+        <div id="v-bar" class="chart-pad"></div>
+    </div>
+
+    <!-- Line Chart: Temporal Trend -->
+    <div class="glass-card">
+        <h3 style="font-size: 0.95rem; margin-bottom: 1rem; color: var(--text-dark); border-bottom: 1px solid #eee; padding-bottom: 5px;">
+            <i class="fa-solid fa-timeline" style="color:var(--primary);"></i> Yield Projection/History
+        </h3>
+        <div id="v-line" class="chart-pad"></div>
+    </div>
+
+    <!-- Pie Chart: Distribution -->
+    <div class="glass-card">
+        <h3 style="font-size: 0.95rem; margin-bottom: 1rem; color: var(--text-dark); border-bottom: 1px solid #eee; padding-bottom: 5px;">
+            <i class="fa-solid fa-chart-pie" style="color:var(--primary);"></i> Strategic Crop Distribution
+        </h3>
+        <div id="v-pie" class="chart-pad"></div>
+    </div>
+
+    <!-- Scatter Plot: Resource Efficiency -->
+    <div class="glass-card">
+        <h3 style="font-size: 0.95rem; margin-bottom: 1rem; color: var(--text-dark); border-bottom: 1px solid #eee; padding-bottom: 5px;">
+            <i class="fa-solid fa-flask" style="color:var(--primary);"></i> Fertilizer Efficiency Correlation
+        </h3>
+        <div id="v-scatter" class="chart-pad"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const layoutTpl = {
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        font: { color: '#4a4a68', family: 'Inter', size: 10 },
+        xaxis: { gridcolor: '#f6f6f6', zerolinecolor: '#eee' },
+        yaxis: { gridcolor: '#f6f6f6', zerolinecolor: '#eee' },
+        margin: { t: 5, l: 45, r: 15, b: 60 }
+    };
+
+    // Professional Tableau-style Palette
+    const colors = [
+        '#2e7d32', '#1565c0', '#f9a825', '#e91e63', '#673ab7', 
+        '#00838f', '#ad1457', '#283593', '#2e7d32', '#ef6c00'
+    ];
+
+    function runViz() {
+        document.getElementById('v-loader').style.display = 'block';
+        document.getElementById('v-matrix').style.opacity = '0.5';
+
+        const state = document.getElementById('v-state').value;
+        const crop = document.getElementById('v-crop').value;
+        const season = document.getElementById('v-season').value;
+
+        let url = `/api/data/?`;
+        if (state) url += `state=${encodeURIComponent(state)}&`;
+        if (crop) url += `crop=${encodeURIComponent(crop)}&`;
+        if (season) url += `season=${encodeURIComponent(season)}&`;
+
+        fetch(url).then(r => r.json()).then(data => {
+            renderDetailedBar(data);
+            renderTemporalLine(data);
+            renderVividPie(data, state);
+            renderEfficiencyScatter(data);
+        }).finally(() => {
+            document.getElementById('v-loader').style.display = 'none';
+            document.getElementById('v-matrix').style.opacity = '1';
+        });
+    }
+
+    function renderDetailedBar(data) {
+         if (data.length === 0) { Plotly.purge('v-bar'); return; }
+
+         const stateFilter = document.getElementById('v-state').value;
+         let map = {};
+         
+         if (!stateFilter) {
+             data.forEach(d => {
+                 if (!map[d.state]) map[d.state] = { s:0, c:0 };
+                 map[d.state].s += d.yield_tonnes_per_ha;
+                 map[d.state].c += 1;
+             });
+         } else {
+             data.forEach(d => {
+                 const key = d.district || d.month;
+                 if (!map[key]) map[key] = { s:0, c:0 };
+                 map[key].s += d.yield_tonnes_per_ha;
+                 map[key].c += 1;
+             });
+         }
+
+         const keys = Object.keys(map).sort((a,b) => (map[b].s/map[b].c) - (map[a].s/map[a].c)).slice(0, 15);
+         const vals = keys.map(k => (map[k].s / map[k].c).toFixed(2));
+
+         Plotly.newPlot('v-bar', [{
+             x: keys, y: vals, type: 'bar',
+             marker: { 
+                 color: keys.map((_,i) => colors[i % colors.length]),
+                 opacity: 0.8,
+                 line: { color: '#fff', width: 1 }
+             },
+             hovertemplate: '%{y} t/ha<extra></extra>'
+         }], {
+             ...layoutTpl,
+             xaxis: { ...layoutTpl.xaxis, tickangle: -45 }
+         }, { displayModeBar: false, responsive: true });
+    }
+
+    function renderTemporalLine(data) {
+        let years = {};
+        data.forEach(d => {
+            if (!years[d.year]) years[d.year] = { s:0, c:0 };
+            years[d.year].s += d.yield_tonnes_per_ha;
+            years[d.year].c += 1;
+        });
+        const x = Object.keys(years).sort();
+        const y = x.map(k => (years[k].s / years[k].c).toFixed(2));
+
+        Plotly.newPlot('v-line', [{
+            x: x, y: y, mode: 'lines+markers',
+            line: { color: '#2e7d32', width: 3, shape: 'spline' },
+            marker: { size: 8, color: '#fff', line: { color: '#2e7d32', width: 2 } },
+            fill: 'tozeroy', fillcolor: 'rgba(46, 125, 50, 0.05)'
+        }], {
+            ...layoutTpl,
+            xaxis: { ...layoutTpl.xaxis, title: 'Harvest Timeline' }
+        }, { displayModeBar: false, responsive: true });
+    }
+
+    function renderVividPie(data, state) {
+        let crops = {};
+        data.forEach(d => {
+            crops[d.crop] = (crops[d.crop] || 0) + (d.production_tonnes || d.yield_tonnes_per_ha);
+        });
+
+        Plotly.newPlot('v-pie', [{
+            labels: Object.keys(crops),
+            values: Object.values(crops),
+            type: 'pie',
+            hole: 0.5,
+            marker: { colors: colors, line: { color: '#fff', width: 2 } },
+            textinfo: 'label+percent',
+            textfont: { size: 10, color: '#4a4a68' }
+        }], {
+            ...layoutTpl,
+            showlegend: true,
+            legend: { orientation: 'h', y: -0.2, font: { size: 9 } },
+            margin: { t: 0, l: 0, r: 0, b: 50 }
+        }, { displayModeBar: false, responsive: true });
+    }
+
+    function renderEfficiencyScatter(data) {
+        Plotly.newPlot('v-scatter', [{
+            x: data.map(d => d.fertilizer_kg_per_ha),
+            y: data.map(d => d.yield_tonnes_per_ha),
+            mode: 'markers',
+            type: 'scatter',
+            marker: {
+                size: 7,
+                color: data.map(d => d.rainfall_mm),
+                colorscale: 'Greens',
+                showscale: true,
+                colorbar: { thickness: 10, title: 'Rain' },
+                opacity: 0.6
+            }
+        }], {
+            ...layoutTpl,
+            xaxis: { ...layoutTpl.xaxis, title: 'Fertilizer Logic (kg/ha)' },
+            yaxis: { ...layoutTpl.yaxis, title: 'Productivity (t/ha)' }
+        }, { displayModeBar: false, responsive: true });
+    }
+
+    runViz();
+    document.getElementById('v-refresh').addEventListener('click', runViz);
+});
+</script>
+{% endblock %}

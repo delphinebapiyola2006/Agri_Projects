@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+
+{% block title %}About - AgriMart{% endblock %}
+
+{% block extra_css %}
+<style>
+    .about-container { max-width: 1000px; margin: 0 auto; }
+
+    .section-card { margin-bottom: 2rem; padding: 2rem; }
+
+    .section-title {
+        display: flex; align-items: center; gap: 1rem;
+        margin-bottom: 1.5rem; color: var(--primary);
+    }
+
+    .tech-stack {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem; margin-top: 1rem;
+    }
+
+    .tech-item {
+        background: rgba(0,230,118,0.05);
+        padding: 1.5rem;
+        border-radius: 12px;
+        text-align: center;
+        border: 1px solid var(--border);
+        transition: var(--transition);
+    }
+    .tech-item:hover {
+        background: rgba(0,230,118,0.1);
+        transform: translateY(-5px);
+        border-color: var(--primary);
+        box-shadow: 0 0 20px var(--primary-glow);
+    }
+    .tech-item i {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        color: var(--primary);
+    }
+
+    .objectives-list { list-style: none; padding: 0; }
+    .objectives-list li {
+        margin-bottom: 1rem;
+        display: flex; align-items: flex-start; gap: 1rem;
+        line-height: 1.6;
+    }
+    .objectives-list li i { color: var(--primary); margin-top: 0.3rem; }
+
+    .features-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1rem; margin-top: 1rem;
+    }
+    .feature-item {
+        padding: 1.2rem;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: rgba(255,255,255,0.02);
+        transition: var(--transition);
+    }
+    .feature-item:hover {
+        border-color: var(--border-hover);
+        background: rgba(0,230,118,0.05);
+    }
+    .feature-item i { color: var(--primary); margin-right: 8px; }
+
+    .conclusion {
+        text-align: center;
+        margin-top: 3rem;
+        padding: 2.5rem;
+    }
+    .conclusion h2 {
+        color: var(--primary);
+        margin-bottom: 1rem;
+        text-shadow: 0 0 20px var(--primary-glow);
+    }
+
+    .sdg-badge {
+        display: inline-block;
+        margin-top: 1.5rem;
+        padding: 0.6rem 1.5rem;
+        background: rgba(0,230,118,0.15);
+        border: 1px solid var(--primary);
+        border-radius: 20px;
+        color: var(--primary);
+        font-weight: 600;
+        letter-spacing: 1px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="about-container fade-in">
+    <div style="margin-bottom:3rem; text-align:center;">
+        <h1 style="font-size:2.2rem;">About AgriMart</h1>
+        <p style="color:var(--text-muted); font-size:1.1rem; margin-top:0.5rem;">Agricultural Resource Utilization and Crop Yield Analysis System</p>
+    </div>
+
+    <!-- Overview -->
+    <div class="glass-card section-card">
+        <div class="section-title">
+            <i class="fa-solid fa-circle-info fa-2x"></i>
+            <h2>Project Overview</h2>
+        </div>
+        <p style="line-height:1.8; color:var(--text-muted);">
+            India's agricultural sector is the backbone of its economy, yet productivity varies significantly across
+            regions. Factors such as soil quality, irrigation, fertilizer usage, and climatic conditions create
+            complex patterns that are often buried in vast datasets. <strong style="color:var(--text-bright);">AgriMart</strong>
+            aims to bridge the gap between raw data and actionable insights by providing a comprehensive data
+            analysis platform.
+        </p>
+        <div style="margin-top:2rem;">
+            <h3 style="margin-bottom:10px; color:var(--text-bright);">Problem Statement</h3>
+            <p style="line-height:1.8; color:var(--text-muted);">
+                Government agencies collect extensive agricultural datasets, but these are often not effectively
+                analyzed to derive actionable insights for farmers and policymakers. There is a critical need
+                for a platform that integrates agricultural datasets to understand productivity patterns,
+                resource utilization efficiency, and regional disparities. The system focuses on exploratory
+                data analysis, correlation studies, and visualization of crop trends rather than prediction.
+            </p>
+        </div>
+    </div>
+
+    <!-- Objectives -->
+    <div class="glass-card section-card">
+        <div class="section-title">
+            <i class="fa-solid fa-bullseye fa-2x"></i>
+            <h2>Objectives</h2>
+        </div>
+        <ul class="objectives-list">
+            <li><i class="fa-solid fa-check-circle"></i><div><strong>Analyze</strong> crop yield data across states and seasons</div></li>
+            <li><i class="fa-solid fa-check-circle"></i><div><strong>Identify</strong> patterns in agricultural productivity</div></li>
+            <li><i class="fa-solid fa-check-circle"></i><div><strong>Correlate</strong> yield with irrigation, fertilizers, and rainfall</div></li>
+            <li><i class="fa-solid fa-check-circle"></i><div><strong>Detect</strong> regions with high and low productivity</div></li>
+            <li><i class="fa-solid fa-check-circle"></i><div><strong>Compare</strong> crop performance across regions and time periods</div></li>
+            <li><i class="fa-solid fa-check-circle"></i><div><strong>Generate</strong> insights on resource utilization efficiency</div></li>
+            <li><i class="fa-solid fa-check-circle"></i><div><strong>Provide</strong> an interactive dashboard using Plotly and Leaflet</div></li>
+        </ul>
+    </div>
+
+    <!-- Features -->
+    <div class="glass-card section-card">
+        <div class="section-title">
+            <i class="fa-solid fa-star fa-2x"></i>
+            <h2>Key Features</h2>
+        </div>
+        <div class="features-grid">
+            <div class="feature-item"><i class="fa-solid fa-map-location-dot"></i> Interactive Choropleth Map of India</div>
+            <div class="feature-item"><i class="fa-solid fa-chart-column"></i> Dynamic Bar, Line, Pie & Scatter Charts</div>
+            <div class="feature-item"><i class="fa-solid fa-filter"></i> Multi-parameter Filtering System</div>
+            <div class="feature-item"><i class="fa-solid fa-table"></i> Searchable Data Tables</div>
+            <div class="feature-item"><i class="fa-solid fa-download"></i> Export Charts as Images</div>
+            <div class="feature-item"><i class="fa-solid fa-mobile-screen"></i> Fully Responsive Design</div>
+        </div>
+    </div>
+
+    <!-- Technologies -->
+    <div class="glass-card section-card">
+        <div class="section-title">
+            <i class="fa-solid fa-code fa-2x"></i>
+            <h2>Technologies Used</h2>
+        </div>
+        <div class="tech-stack">
+            <div class="tech-item">
+                <i class="fa-brands fa-python"></i>
+                <h4>Python & Django</h4>
+                <p style="font-size:0.8rem; color:var(--text-muted);">Backend Logic & Web Framework</p>
+            </div>
+            <div class="tech-item">
+                <i class="fa-solid fa-database"></i>
+                <h4>MongoDB</h4>
+                <p style="font-size:0.8rem; color:var(--text-muted);">NoSQL Data Storage</p>
+            </div>
+            <div class="tech-item">
+                <i class="fa-solid fa-chart-column"></i>
+                <h4>Plotly.js</h4>
+                <p style="font-size:0.8rem; color:var(--text-muted);">Interactive Data Visualization</p>
+            </div>
+            <div class="tech-item">
+                <i class="fa-solid fa-map-location-dot"></i>
+                <h4>Leaflet.js</h4>
+                <p style="font-size:0.8rem; color:var(--text-muted);">Geospatial Mapping</p>
+            </div>
+            <div class="tech-item">
+                <i class="fa-brands fa-html5"></i>
+                <h4>HTML / CSS / JS</h4>
+                <p style="font-size:0.8rem; color:var(--text-muted);">Frontend Design</p>
+            </div>
+            <div class="tech-item">
+                <i class="fa-solid fa-server"></i>
+                <h4>SQLite</h4>
+                <p style="font-size:0.8rem; color:var(--text-muted);">Auth & Session Management</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dataset -->
+    <div class="glass-card section-card">
+        <div class="section-title">
+            <i class="fa-solid fa-folder-open fa-2x"></i>
+            <h2>Dataset Sources</h2>
+        </div>
+        <ul class="objectives-list">
+            <li><i class="fa-solid fa-database"></i><div>Indian Agriculture Dataset (Kaggle)</div></li>
+            <li><i class="fa-solid fa-landmark"></i><div>Government Crop Yield Data</div></li>
+            <li><i class="fa-solid fa-cloud-rain"></i><div>Soil and Rainfall Dataset</div></li>
+        </ul>
+    </div>
+
+    <!-- Conclusion -->
+    <div class="glass-card conclusion">
+        <h2>The Future of Data-Driven Farming</h2>
+        <p style="font-size:1.1rem; line-height:1.7; color:var(--text-muted); max-width:800px; margin:0 auto;">
+            By leveraging advanced analytics and interactive visualizations, AgriMart empowers stakeholders
+            to optimize fertilizer use, predict water requirements, and ensure food security. Sustainable
+            agriculture begins with understanding the data we already have. This system provides meaningful
+            insights into agricultural trends and supports data-driven decision-making in farming practices.
+        </p>
+        <div class="sdg-badge">🌾 SDG 2: Zero Hunger</div>
+    </div>
+</div>
+{% endblock %}

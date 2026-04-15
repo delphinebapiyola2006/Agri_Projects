@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+
+{% block title %}Compare States - AgriMart{% endblock %}
+
+{% block extra_css %}
+<style>
+    .compare-container {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+    .compare-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr auto;
+        gap: 1rem;
+        align-items: end;
+    }
+    .vs-badge {
+        background: var(--primary);
+        color: white;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        margin: auto;
+    }
+    .state-card {
+        padding: 1.5rem;
+        text-align: center;
+    }
+    .state-card h2 {
+        color: var(--primary);
+        margin-bottom: 1rem;
+    }
+    .compare-stats {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 2rem;
+        align-items: center;
+        margin-top: 2rem;
+    }
+    .stat-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.8rem 0;
+        border-bottom: 1px solid var(--border);
+    }
+    .stat-value {
+        font-weight: 700;
+        font-size: 1.2rem;
+    }
+    .winner {
+        color: var(--success);
+    }
+    .loser {
+        color: var(--danger);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="header-section" style="margin-bottom: 2rem;">
+    <h1 style="color: var(--primary); font-weight: 800; font-size: 2rem;">Compare States</h1>
+    <p style="color: var(--text-light);">Analyze agricultural performance between regions</p>
+</div>
+
+<div class="glass-card compare-controls">
+    <div class="form-group" style="margin-bottom: 0;">
+        <label>State A</label>
+        <select id="state-a" class="form-control">
+            <option value="">Select State A</option>
+            {% for s in filters.states %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="form-group" style="margin-bottom: 0;">
+        <label>State B</label>
+        <select id="state-b" class="form-control">
+            <option value="">Select State B</option>
+            {% for s in filters.states %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="form-group" style="margin-bottom: 0;">
+        <label>Crop</label>
+        <select id="crop" class="form-control">
+            <option value="">Select Crop</option>
+            {% for c in filters.crops %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+        </select>
+    </div>
+    <button id="compare-btn" class="btn"><i class="fa-solid fa-code-compare"></i> Compare</button>
+</div>
+
+<div class="loader" id="compare-loader"></div>
+
+<div id="compare-results" style="display: none; margin-top: 2rem;">
+    <div class="compare-stats">
+        <div class="glass-card state-card">
+            <h2 id="name-a">State A</h2>
+            <div id="stats-a"></div>
+        </div>
+        
+        <div class="vs-badge">VS</div>
+        
+        <div class="glass-card state-card">
+            <h2 id="name-b">State B</h2>
+            <div id="stats-b"></div>
+        </div>
+    </div>
+    
+    <div class="glass-card" style="margin-top: 2rem;">
+        <h3 style="margin-bottom: 1rem;"><i class="fa-solid fa-chart-bar"></i> Yield Comparison (Years)</h3>
+        <div id="compare-chart" style="height: 350px;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('compare-btn').addEventListener('click', function() {
+    const stateA = document.getElementById('state-a').value;
+    const stateB = document.getElementById('state-b').value;
+    const crop = document.getElementById('crop').value;
+
+    if (!stateA || !stateB || !crop) {
+        alert("Please select both states and a crop to compare.");
+        return;
+    }
+
+    document.getElementById('compare-loader').style.display = 'block';
+    document.getElementById('compare-results').style.display = 'none';
+
+    Promise.all([
+        fetch(`/api/data/?state=${encodeURIComponent(stateA)}&crop=${encodeURIComponent(crop)}`).then(r => r.json()),
+        fetch(`/api/data/?state=${encodeURIComponent(stateB)}&crop=${encodeURIComponent(crop)}`).then(r => r.json())
+    ]).then(([dataA, dataB]) => {
+        
+        document.getElementById('name-a').textContent = stateA;
+        document.getElementById('name-b').textContent = stateB;
+
+        const avgYieldA = dataA.length ? dataA.reduce((s,d)=>s+d.yield_tonnes_per_ha,0)/dataA.length : 0;
+        const avgYieldB = dataB.length ? dataB.reduce((s,d)=>s+d.yield_tonnes_per_ha,0)/dataB.length : 0;
+        
+        const avgRainA = dataA.length ? dataA.reduce((s,d)=>s+d.rainfall_mm,0)/dataA.length : 0;
+        const avgRainB = dataB.length ? dataB.reduce((s,d)=>s+d.rainfall_mm,0)/dataB.length : 0;
+
+        document.getElementById('stats-a').innerHTML = `
+            <div class="stat-row"><span>Avg Yield:</span> <span class="stat-value ${avgYieldA > avgYieldB ? 'winner':''}">${avgYieldA.toFixed(2)} t/ha</span></div>
+            <div class="stat-row"><span>Avg Rainfall:</span> <span class="stat-value">${avgRainA.toFixed(0)} mm</span></div>
+            <div class="stat-row"><span>Records:</span> <span class="stat-value">${dataA.length}</span></div>
+        `;
+        
+        document.getElementById('stats-b').innerHTML = `
+            <div class="stat-row"><span>Avg Yield:</span> <span class="stat-value ${avgYieldB > avgYieldA ? 'winner':''}">${avgYieldB.toFixed(2)} t/ha</span></div>
+            <div class="stat-row"><span>Avg Rainfall:</span> <span class="stat-value">${avgRainB.toFixed(0)} mm</span></div>
+            <div class="stat-row"><span>Records:</span> <span class="stat-value">${dataB.length}</span></div>
+        `;
+
+        // Chart
+        let yearsA = {}, yearsB = {};
+        dataA.forEach(d => { if(!yearsA[d.year]) yearsA[d.year]={s:0,c:0}; yearsA[d.year].s += d.yield_tonnes_per_ha; yearsA[d.year].c++; });
+        dataB.forEach(d => { if(!yearsB[d.year]) yearsB[d.year]={s:0,c:0}; yearsB[d.year].s += d.yield_tonnes_per_ha; yearsB[d.year].c++; });
+
+        const xA = Object.keys(yearsA).sort();
+        const yA = xA.map(y => yearsA[y].s / yearsA[y].c);
+        
+        const xB = Object.keys(yearsB).sort();
+        const yB = xB.map(y => yearsB[y].s / yearsB[y].c);
+
+        Plotly.newPlot('compare-chart', [
+            { x: xA, y: yA, name: stateA, type: 'bar', marker: {color: '#2e7d32'} },
+            { x: xB, y: yB, name: stateB, type: 'bar', marker: {color: '#f9a825'} }
+        ], {
+            barmode: 'group',
+            paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+            margin: { t: 10, l: 40, r: 10, b: 40 },
+            legend: { orientation: 'h', y: -0.2 }
+        });
+
+        document.getElementById('compare-results').style.display = 'block';
+
+    }).finally(() => {
+        document.getElementById('compare-loader').style.display = 'none';
+    });
+});
+</script>
+{% endblock %}

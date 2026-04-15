@@ -1,0 +1,46 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AgriMart{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+    {% block layout %}
+    <aside class="sidebar">
+        <div class="sidebar-brand"><i class="fa-solid fa-leaf"></i> AgriMart</div>
+        <ul class="nav-links">
+            <li><a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+            <li><a href="{% url 'map_view' %}" class="{% if request.resolver_match.url_name == 'map_view' %}active{% endif %}"><i class="fa-solid fa-map-location-dot"></i> Map View</a></li>
+            <li><a href="{% url 'visualizations' %}" class="{% if request.resolver_match.url_name == 'visualizations' %}active{% endif %}"><i class="fa-solid fa-chart-line"></i> Visualizations</a></li>
+            <li><a href="{% url 'compare' %}" class="{% if request.resolver_match.url_name == 'compare' %}active{% endif %}"><i class="fa-solid fa-code-compare"></i> Compare States</a></li>
+            <li><a href="{% url 'farmer' %}" class="{% if request.resolver_match.url_name == 'farmer' %}active{% endif %}"><i class="fa-solid fa-tractor"></i> Farmer Portal</a></li>
+            <li><a href="{% url 'about' %}" class="{% if request.resolver_match.url_name == 'about' %}active{% endif %}"><i class="fa-solid fa-circle-info"></i> About</a></li>
+        </ul>
+    </aside>
+    <div class="main-content">
+        <header class="topbar">
+            <div class="user-profile">
+                <span>Welcome, User <i class="fa-solid fa-user-circle"></i></span>
+                <a href="{% url 'login' %}" style="margin-left: 20px;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+            </div>
+        </header>
+        <main class="content-area fade-in">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% endblock %}
+    
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

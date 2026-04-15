@@ -1,0 +1,370 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - AgriMart{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-layout {
+        display: flex;
+        gap: 1.5rem;
+        margin-top: 1rem;
+    }
+
+    .filter-sidebar {
+        width: 280px;
+        flex-shrink: 0;
+        display: sticky;
+        top: 80px;
+        height: min-content;
+    }
+
+    .dashboard-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        min-width: 0;
+    }
+
+    /* Stats Overview */
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+    }
+
+    .stat-card {
+        padding: 1.5rem;
+        background: #fff;
+        border-radius: 12px;
+        border: 1px solid #eee;
+        text-align: center;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+
+    .stat-icon {
+        font-size: 1.8rem;
+        color: var(--primary);
+        margin-bottom: 0.8rem;
+    }
+
+    .stat-value {
+        font-size: 1.6rem;
+        font-weight: 800;
+        color: var(--text-dark);
+    }
+
+    .stat-label {
+        font-size: 0.8rem;
+        color: var(--text-light);
+        text-transform: uppercase;
+        margin-top: 0.2rem;
+        letter-spacing: 0.5px;
+    }
+
+    /* Table Section */
+    .table-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    /* Graph Section */
+    .graph-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+    }
+
+    @media (max-width: 1200px) {
+        .dashboard-layout { flex-direction: column; }
+        .filter-sidebar { width: 100%; position: relative; top: 0; }
+        .stats-row { grid-template-columns: repeat(2, 1fr); }
+        .graph-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="header-section" style="margin-bottom: 1rem;">
+    <h1 style="color: var(--primary); font-weight: 800; font-size: 2rem;">Agricultural Analytics Portal</h1>
+    <p style="color: var(--text-light);">Real-time data monitoring and crop performance tracking</p>
+</div>
+
+<div class="dashboard-layout">
+    <!-- Filters -->
+    <aside class="filter-sidebar">
+        <div class="glass-card">
+            <h3 style="margin-bottom:1.2rem; font-size: 1.1rem; border-bottom: 2px solid var(--primary-pale); padding-bottom: 0.5rem;">
+                <i class="fa-solid fa-sliders" style="color: var(--primary);"></i> Control Center
+            </h3>
+
+            <div class="form-group">
+                <label>Select State</label>
+                <select id="f-state" class="form-control">
+                    <option value="">All States of India</option>
+                    {% for s in filters.states %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Select Crop</label>
+                <select id="f-crop" class="form-control">
+                    <option value="">All Crop Types</option>
+                    {% for c in filters.crops %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Select Season</label>
+                <select id="f-season" class="form-control">
+                    <option value="">All Seasons</option>
+                    {% for s in filters.seasons %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Select Month</label>
+                <select id="f-month" class="form-control">
+                    <option value="">All Months</option>
+                    {% for m in filters.months %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Target Year</label>
+                <select id="f-year" class="form-control">
+                    <option value="">All Years</option>
+                    {% for y in filters.years %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <button id="apply-btn" class="btn btn-full" style="margin-top: 1rem; border-radius: 8px;">
+                Apply Intelligence Filters
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="dashboard-main">
+        <!-- Stats Row -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <i class="fa-solid fa-database stat-icon"></i>
+                <div class="stat-value" id="val-records">0</div>
+                <div class="stat-label">Total Logs</div>
+            </div>
+            <div class="stat-card">
+                <i class="fa-solid fa-wheat-awn stat-icon"></i>
+                <div class="stat-value" id="val-yield">0</div>
+                <div class="stat-label">Avg Yield (t/ha)</div>
+            </div>
+            <div class="stat-card">
+                <i class="fa-solid fa-droplet stat-icon"></i>
+                <div class="stat-value" id="val-rain">0</div>
+                <div class="stat-label">Avg Rain (mm)</div>
+            </div>
+            <div class="stat-card">
+                <i class="fa-solid fa-vial stat-icon"></i>
+                <div class="stat-value" id="val-fert">0</div>
+                <div class="stat-label">Avg Fertilizer</div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="glass-card" style="padding: 1.2rem;">
+            <div class="table-header">
+                <h3 style="font-size: 1rem;"><i class="fa-solid fa-list-check" style="color:var(--primary);"></i> Agricultural Data Feed</h3>
+                <span id="feed-count" style="font-size: 0.8rem; font-weight: 700; color: var(--primary); background: var(--primary-pale); padding: 2px 10px; border-radius: 12px;">0 Units</span>
+            </div>
+            <div class="loader" id="tbl-loader"></div>
+            <div class="data-table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>State</th>
+                            <th>District</th>
+                            <th>Crop</th>
+                            <th>Season</th>
+                            <th>Month</th>
+                            <th>Year</th>
+                            <th>Yield (t/ha)</th>
+                            <th>Rainfall</th>
+                            <th>Soil Type</th>
+                            <th>Area (ha)</th>
+                            <th>Prod (t)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbl-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Professional Graphs -->
+        <div class="graph-grid">
+            <div class="glass-card">
+                <h3 style="font-size: 0.9rem; margin-bottom: 1rem;"><i class="fa-solid fa-chart-line"></i> Yield Distribution Analysis</h3>
+                <div id="graph-yield" style="height: 320px;"></div>
+            </div>
+            <div class="glass-card">
+                <h3 style="font-size: 0.9rem; margin-bottom: 1rem;"><i class="fa-solid fa-chart-simple"></i> Resource vs Productivity</h3>
+                <div id="graph-resource" style="height: 320px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const layoutConfig = {
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        font: { color: '#4a4a68', family: 'Inter', size: 10 },
+        xaxis: { gridcolor: '#f0f0f0', zerolinecolor: '#eee', titlefont: { size: 10 } },
+        yaxis: { gridcolor: '#f0f0f0', zerolinecolor: '#eee', titlefont: { size: 10 } },
+        margin: { t: 10, l: 40, r: 10, b: 40 },
+        showlegend: false
+    };
+
+    function updateDashboard() {
+        const btn = document.getElementById('apply-btn');
+        const loader = document.getElementById('tbl-loader');
+        
+        btn.disabled = true;
+        loader.style.display = 'block';
+
+        const state = document.getElementById('f-state').value;
+        const crop = document.getElementById('f-crop').value;
+        const season = document.getElementById('f-season').value;
+        const month = document.getElementById('f-month').value;
+        const year = document.getElementById('f-year').value;
+
+        let query = `/api/data/?`;
+        if (state) query += `state=${encodeURIComponent(state)}&`;
+        if (crop) query += `crop=${encodeURIComponent(crop)}&`;
+        if (season) query += `season=${encodeURIComponent(season)}&`;
+        if (month) query += `month=${encodeURIComponent(month)}&`;
+        if (year) query += `year=${encodeURIComponent(year)}&`;
+
+        fetch(query).then(res => res.json()).then(data => {
+            // Update Stats
+            document.getElementById('val-records').textContent = data.length.toLocaleString();
+            document.getElementById('feed-count').textContent = `${data.length} Units`;
+            
+            if (data.length > 0) {
+                const avgYield = (data.reduce((s,d) => s + d.yield_tonnes_per_ha, 0) / data.length).toFixed(2);
+                const avgRain = (data.reduce((s,d) => s + d.rainfall_mm, 0) / data.length).toFixed(0);
+                const avgFert = (data.reduce((s,d) => s + d.fertilizer_kg_per_ha, 0) / data.length).toFixed(1);
+                
+                document.getElementById('val-yield').textContent = avgYield;
+                document.getElementById('val-rain').textContent = avgRain;
+                document.getElementById('val-fert').textContent = avgFert;
+            } else {
+                document.getElementById('val-yield').textContent = '0';
+                document.getElementById('val-rain').textContent = '0';
+                document.getElementById('val-fert').textContent = '0';
+            }
+
+            // Update Table
+            const tbody = document.getElementById('tbl-body');
+            tbody.innerHTML = data.slice(0, 100).map(d => `
+                <tr>
+                    <td><strong>${d.state}</strong></td>
+                    <td>${d.district || '—'}</td>
+                    <td>${d.crop}</td>
+                    <td>${d.season}</td>
+                    <td>${d.month}</td>
+                    <td>${d.year}</td>
+                    <td style="color:var(--primary); font-weight:700;">${d.yield_tonnes_per_ha}</td>
+                    <td>${d.rainfall_mm} mm</td>
+                    <td style="font-size: 0.75rem;">${d.soil_type || '—'}</td>
+                    <td>${d.area_hectares ? d.area_hectares.toFixed(0) : '—'}</td>
+                    <td>${d.production_tonnes ? d.production_tonnes.toFixed(0) : '—'}</td>
+                </tr>
+            `).join('');
+
+            // Update Graphs
+            renderYieldChart(data);
+            renderResourceChart(data);
+        }).finally(() => {
+            btn.disabled = false;
+            loader.style.display = 'none';
+        });
+    }
+
+    function renderYieldChart(data) {
+        if (data.length === 0) {
+             Plotly.purge('graph-yield');
+             return;
+        }
+
+        // Logic to toggle between states vs years based on filter
+        const stateSelected = document.getElementById('f-state').value;
+        let xData, yData, xTitle;
+
+        if (!stateSelected) {
+            // Group by State
+            let map = {};
+            data.forEach(d => {
+                if (!map[d.state]) map[d.state] = { s:0, c:0 };
+                map[d.state].s += d.yield_tonnes_per_ha;
+                map[d.state].count += 1;
+            });
+            xData = Object.keys(map);
+            yData = xData.map(k => (map[k].s / map[k].count).toFixed(2));
+            xTitle = "States";
+        } else {
+            // Group by Year for that state
+            let map = {};
+            data.forEach(d => {
+                if (!map[d.year]) map[d.year] = { s:0, c:0 };
+                map[d.year].s += d.yield_tonnes_per_ha;
+                map[d.year].count += 1;
+            });
+            xData = Object.keys(map).sort();
+            yData = xData.map(k => (map[k].s / map[k].count).toFixed(2));
+            xTitle = "Timeline (Years)";
+        }
+
+        Plotly.newPlot('graph-yield', [{
+            x: xData, y: yData, type: 'bar',
+            marker: { color: '#2e7d32', opacity: 0.7, line: { color: '#1b5e20', width: 1 } }
+        }], {
+            ...layoutConfig,
+            xaxis: { ...layoutConfig.xaxis, title: xTitle, tickangle: -45 }
+        }, { displayModeBar: false, responsive: true });
+    }
+
+    function renderResourceChart(data) {
+         if (data.length === 0) {
+             Plotly.purge('graph-resource');
+             return;
+        }
+
+        Plotly.newPlot('graph-resource', [{
+            x: data.map(d => d.rainfall_mm),
+            y: data.map(d => d.yield_tonnes_per_ha),
+            mode: 'markers',
+            type: 'scatter',
+            marker: {
+                size: 6,
+                color: '#4caf50',
+                opacity: 0.5,
+                line: { color: '#fff', width: 0.5 }
+            }
+        }], {
+            ...layoutConfig,
+            xaxis: { ...layoutConfig.xaxis, title: 'Rainfall (mm)' },
+            yaxis: { ...layoutConfig.yaxis, title: 'Yield (t/ha)' }
+        }, { displayModeBar: false, responsive: true });
+    }
+
+    updateDashboard();
+    document.getElementById('apply-btn').addEventListener('click', updateDashboard);
+});
+</script>
+{% endblock %}

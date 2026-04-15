@@ -1,0 +1,227 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AgriMart</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <style>
+        body { display: block; }
+
+        .split-layout {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* === Image Slider Section === */
+        .slider-section {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .slider-img {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+            filter: brightness(0.4);
+        }
+
+        .slider-img.active {
+            opacity: 1;
+            filter: brightness(0.5) saturate(1.2);
+        }
+
+        /* Glow overlay on image */
+        .slider-section::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: radial-gradient(ellipse at center bottom, rgba(0,230,118,0.15) 0%, transparent 70%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .slider-overlay {
+            position: absolute;
+            bottom: 12%;
+            left: 8%;
+            z-index: 10;
+            max-width: 80%;
+        }
+
+        .slider-overlay h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #00e676;
+            text-shadow: 0 0 30px rgba(0,230,118,0.5), 0 0 60px rgba(0,230,118,0.2);
+            margin-bottom: 1rem;
+            letter-spacing: 2px;
+        }
+
+        .slider-overlay p {
+            font-size: 1.2rem;
+            color: rgba(255,255,255,0.8);
+            line-height: 1.6;
+        }
+
+        /* Slide indicator dots */
+        .slide-dots {
+            position: absolute;
+            bottom: 5%;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+        }
+        .slide-dots .dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            transition: all 0.3s;
+        }
+        .slide-dots .dot.active {
+            background: #00e676;
+            box-shadow: 0 0 10px rgba(0,230,118,0.6);
+        }
+
+        /* === Login Form Section === */
+        .form-section {
+            width: 420px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #000;
+            padding: 3rem;
+            border-left: 1px solid rgba(0,230,118,0.1);
+        }
+
+        .login-card {
+            width: 100%;
+            background: rgba(10,10,10,0.9);
+            border: 1px solid rgba(0,230,118,0.2);
+            border-radius: 16px;
+            padding: 2.5rem;
+            box-shadow: 0 0 40px rgba(0,230,118,0.08);
+        }
+
+        .login-card h2 {
+            margin-bottom: 0.5rem;
+            font-size: 1.8rem;
+            text-align: center;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .login-subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #888;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 0.85rem;
+            font-size: 1.05rem;
+            font-weight: 700;
+            background: #00e676;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            letter-spacing: 1px;
+        }
+
+        .btn-login:hover {
+            background: #00c853;
+            box-shadow: 0 0 25px rgba(0,230,118,0.5);
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .split-layout { flex-direction: column; }
+            .form-section { width: 100%; height: 100vh; }
+            .slider-section { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="split-layout">
+        <div class="slider-section">
+            <img src="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=1920&q=80" alt="Agriculture" class="slider-img active">
+            <img src="https://images.unsplash.com/photo-1574943320219-553eb213f72d?auto=format&fit=crop&w=1920&q=80" alt="Crops" class="slider-img">
+            <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1920&q=80" alt="Farming" class="slider-img">
+            <img src="https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1920&q=80" alt="Harvest" class="slider-img">
+            <img src="https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=1920&q=80" alt="Green Fields" class="slider-img">
+
+            <div class="slider-overlay fade-in">
+                <h1>AgriMart</h1>
+                <p>Empowering Data-Driven Decisions for a Sustainable Agricultural Future.</p>
+            </div>
+
+            <div class="slide-dots">
+                <span class="dot active"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+            </div>
+        </div>
+
+        <div class="form-section fade-in">
+            <div class="login-card">
+                <h2>Welcome Back</h2>
+                <p class="login-subtitle">Sign in to your AgriMart account</p>
+                <form action="{% url 'dashboard' %}" method="POST">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <label for="username"><i class="fa-solid fa-user" style="margin-right:5px;"></i>Username</label>
+                        <input type="text" id="username" name="username" class="form-control" required placeholder="Enter your username">
+                    </div>
+                    <div class="form-group">
+                        <label for="password"><i class="fa-solid fa-lock" style="margin-right:5px;"></i>Password</label>
+                        <input type="password" id="password" name="password" class="form-control" required placeholder="Enter your password">
+                    </div>
+                    <button type="submit" class="btn-login">Login <i class="fa-solid fa-arrow-right"></i></button>
+                    <p style="text-align:center; margin-top:1rem; color:#555; font-size:0.8rem;">(Demo: Just hit Login)</p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        const images = document.querySelectorAll('.slider-img');
+        const dots = document.querySelectorAll('.dot');
+        let currentIndex = 0;
+
+        setInterval(() => {
+            images[currentIndex].classList.remove('active');
+            dots[currentIndex].classList.remove('active');
+            currentIndex = (currentIndex + 1) % images.length;
+            images[currentIndex].classList.add('active');
+            dots[currentIndex].classList.add('active');
+        }, 3500);
+    </script>
+</body>
+</html>

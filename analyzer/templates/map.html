@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+
+{% block title %}Regional Analytics Map - AgriMart{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+    .map-interface {
+        display: flex;
+        gap: 1.5rem;
+        height: 78vh;
+        margin-top: 1rem;
+    }
+
+    .map-sidebar {
+        width: 300px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    #visual-map {
+        flex: 1;
+        border-radius: 15px;
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        background: #f8f9fa;
+    }
+
+    /* Custom Legend */
+    .map-legend {
+        background: rgba(255, 255, 255, 0.95);
+        padding: 15px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        color: var(--text-dark);
+        line-height: 1.6;
+        font-size: 0.82rem;
+    }
+
+    .map-legend h4 {
+        color: var(--primary);
+        margin-bottom: 8px;
+        font-size: 0.9rem;
+        border-bottom: 1px solid var(--primary-pale);
+        padding-bottom: 4px;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+    }
+
+    .legend-color {
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    /* Tooltip */
+    .leaflet-tooltip {
+        background: #ffffff !important;
+        border: 1px solid var(--primary) !important;
+        color: var(--text-dark) !important;
+        border-radius: 8px !important;
+        padding: 12px !important;
+        font-family: 'Inter', sans-serif !important;
+        font-size: 0.85rem !important;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.15) !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="header-section">
+    <h1 style="color: var(--primary); font-weight: 800; font-size: 2rem;">Geospatial Productivity Map</h1>
+    <p style="color: var(--text-light);">Visualizing regional efficiency and yield patterns across India</p>
+</div>
+
+<div class="map-interface">
+    <aside class="map-sidebar">
+        <div class="glass-card">
+            <h3 style="font-size: 1rem; margin-bottom: 1.2rem; color: var(--primary); border-bottom: 2px solid var(--primary-pale); padding-bottom: 0.5rem;">
+                <i class="fa-solid fa-earth-asia"></i> Map Layers
+            </h3>
+
+            <div class="form-group">
+                <label>Select Crop</label>
+                <select id="m-crop" class="form-control">
+                    <option value="">Full Crop Portfolio</option>
+                    {% for c in filters.crops %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Season Filter</label>
+                <select id="m-season" class="form-control">
+                    <option value="">All Dynamic Seasons</option>
+                    {% for s in filters.seasons %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Temporal Range (Year)</label>
+                <select id="m-year" class="form-control">
+                    <option value="">All Historical Data</option>
+                    {% for y in filters.years %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <button id="map-update-btn" class="btn btn-full" style="margin-top: 0.5rem;">
+                Repaint Regional Map
+            </button>
+            <div class="loader" id="map-load-anim"></div>
+        </div>
+        
+        <div class="glass-card" style="margin-top: auto; padding: 1rem; font-size: 0.8rem; color: var(--text-light);">
+            <i class="fa-solid fa-circle-info"></i> Hover over any state to view granular yield statistics and data density for the selected filters.
+        </div>
+    </aside>
+
+    <div id="visual-map" class="fade-in"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // Cleaner light background theme for professional look
+    const map = L.map('visual-map').setView([22.5, 80], 5);
+    
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CartoDB',
+        maxZoom: 18
+    }).addTo(map);
+
+    let geojson;
+    let cachedData = [];
+
+    // Distinct Professional Color Scale
+    function getColor(y) {
+        if (y === 0) return '#f0f0f0'; // No data
+        return y > 25 ? '#2e7d32' : // HIGH (Dark Green)
+               y > 15 ? '#81c784' : // MEDIUM (Light Green)
+               y > 8  ? '#ffe082' : // FAIR (Soft Yellow)
+                        '#e53935';   // LOW (Professional Red)
+    }
+
+    function style(feature) {
+        const name = (feature.properties.st_nm || feature.properties.NAME_1 || '').toLowerCase().replace(/\s/g, '');
+        let sum = 0, count = 0;
+        
+        cachedData.forEach(d => {
+            if (d.state.toLowerCase().replace(/\s/g, '') === name) {
+                sum += d.yield_tonnes_per_ha;
+                count++;
+            }
+        });
+
+        const avg = count > 0 ? sum / count : 0;
+        feature.properties._avg = avg;
+        feature.properties._cnt = count;
+
+        return {
+            fillColor: getColor(avg),
+            weight: 1.5,
+            opacity: 1,
+            color: '#a5d6a7', // Light green borders instead of invisible white
+            fillOpacity: 0.85
+        };
+    }
+
+    function onEachFeature(feature, layer) {
+        layer.on({
+            mouseover: (e) => {
+                const l = e.target;
+                l.setStyle({ weight: 2, color: '#2e7d32', fillOpacity: 0.95 });
+                l.bringToFront();
+            },
+            mouseout: (e) => { geojson.resetStyle(e.target); }
+        });
+
+        const name = feature.properties.st_nm || feature.properties.NAME_1 || 'Unknown';
+        const avg = feature.properties._avg || 0;
+        const cnt = feature.properties._cnt || 0;
+        
+        layer.bindTooltip(`
+            <div style="text-align:center;">
+                <strong style="color:var(--primary); font-size:1rem;">${name}</strong><br/>
+                <hr style="margin:5px 0; opacity:0.2;">
+                <div style="display:flex; justify-content:space-between; gap:20px; font-size:0.8rem;">
+                    <span>Yield Index:</span>
+                    <span style="font-weight:700;">${avg > 0 ? avg.toFixed(2) + ' t/ha' : 'N/A'}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; gap:20px; font-size:0.8rem;">
+                    <span>Precision Logs:</span>
+                    <span style="font-weight:700;">${cnt}</span>
+                </div>
+            </div>
+        `, { direction: 'top', sticky: true });
+    }
+
+    function updateMap() {
+        document.getElementById('map-load-anim').style.display = 'block';
+        
+        const crop = document.getElementById('m-crop').value;
+        const season = document.getElementById('m-season').value;
+        const year = document.getElementById('m-year').value;
+
+        let q = `/api/data/?`;
+        if (crop) q += `crop=${encodeURIComponent(crop)}&`;
+        if (season) q += `season=${encodeURIComponent(season)}&`;
+        if (year) q += `year=${encodeURIComponent(year)}&`;
+
+        fetch(q).then(r => r.json()).then(data => {
+            cachedData = data;
+            if (geojson) map.removeLayer(geojson);
+            
+            // Re-fetch GeoJSON to ensure clean state
+            fetch('https://raw.githubusercontent.com/Subhash9325/GeoJson-Data-of-Indian-States/master/Indian_States')
+                .then(r => r.json())
+                .then(geo => {
+                    geojson = L.geoJson(geo, { style, onEachFeature }).addTo(map);
+                });
+        }).finally(() => {
+            document.getElementById('map-load-anim').style.display = 'none';
+        });
+    }
+
+    updateMap();
+    document.getElementById('map-update-btn').addEventListener('click', updateMap);
+
+    // Legend
+    const legend = L.control({ position: 'bottomright' });
+    legend.onAdd = function() {
+        const div = L.DomUtil.create('div', 'map-legend');
+        div.innerHTML = `
+            <h4>Productivity Index</h4>
+            <div class="legend-item"><div class="legend-color" style="background:#2e7d32"></div> High (&gt;25 t/ha)</div>
+            <div class="legend-item"><div class="legend-color" style="background:#81c784"></div> Medium (15-25 t/ha)</div>
+            <div class="legend-item"><div class="legend-color" style="background:#ffe082"></div> Fair (8-15 t/ha)</div>
+            <div class="legend-item"><div class="legend-color" style="background:#e53935"></div> Critical (&lt;8 t/ha)</div>
+            <div class="legend-item"><div class="legend-color" style="background:#f0f0f0"></div> Sparse Data</div>
+        `;
+        return div;
+    };
+    legend.addTo(map);
+});
+</script>
+{% endblock %}
